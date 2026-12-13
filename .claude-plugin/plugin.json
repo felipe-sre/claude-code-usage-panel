@@ -1,0 +1,24 @@
+{
+  "name": "painel-tasks",
+  "version": "0.2.0",
+  "description": "Side panel for Claude Code with the session's tasks, quota left in Claude, Codex and agy, and OpenCode spend",
+  "author": { "name": "felipe-sre" },
+  "license": "MIT",
+  "repository": "https://github.com/felipe-sre/claude-code-usage-panel",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "language": {
+      "type": "string",
+      "title": "Language",
+      "description": "Language of the panel: en (English) or pt (Portuguese)",
+      "options": ["en", "pt"],
+      "default": "en"
+    },
+    "monthlyAlertUsd": {
+      "type": "number",
+      "title": "Monthly Ergo alert (US$)",
+      "description": "Monthly Ergo spend the panel measures against, such as your AWS Budgets alert",
+      "default": 35
+    }
+  }
+}

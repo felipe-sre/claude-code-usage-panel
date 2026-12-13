@@ -1,0 +1,6 @@
+{
+  "name": "mods-pessoais",
+  "description": "Personal Claude Code mods",
+  "owner": { "name": "felipe-sre" },
+  "plugins": [{ "name": "painel-tasks", "source": "./" }]
+}
