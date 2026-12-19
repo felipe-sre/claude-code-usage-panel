@@ -88,10 +88,43 @@ const agy = () => {
   }
 }
 
+// Claude Code: every session's transcript holds each reply's usage; a reply
+// spans several lines, so the last line of each message id counts.
+const claude = () => {
+  const root = join(homedir(), '.claude', 'projects')
+  const midnight = new Date().setHours(0, 0, 0, 0)
+  const replies = new Map()
+  for (const name of readdirSync(root, { recursive: true })) {
+    if (!String(name).endsWith('.jsonl')) continue
+    const path = join(root, String(name))
+    if (statSync(path).mtimeMs < midnight) continue
+    for (const line of readFileSync(path, 'utf8').split('\n')) {
+      if (!line.includes('"usage"')) continue
+      let row
+      try {
+        row = JSON.parse(line)
+      } catch {
+        continue
+      }
+      const usage = row.message?.usage
+      if (row.type !== 'assistant' || !usage || Date.parse(row.timestamp) < midnight) continue
+      replies.set(row.message.id ?? `${path}:${replies.size}`, usage)
+    }
+  }
+  const out = { total: 0, cached: 0 }
+  for (const u of replies.values()) {
+    const read = u.cache_read_input_tokens ?? 0
+    out.total += (u.input_tokens ?? 0) + (u.output_tokens ?? 0) + read + (u.cache_creation_input_tokens ?? 0)
+    out.cached += read
+  }
+  return out
+}
+
 const opencode = () => {
   // `--days N` counts today as day one, so the day of the month reaches the 1st.
   const modelsOf = days => runJson('opencode', ['stats', '--days', String(days), '--json']).models
   const isErgo = row => row.model.id.includes('ergo')
+  const isDeepSeek = row => row.model.id.includes('deepseek')
   const sum = rows =>
     rows.reduce(
       (all, { tokens: t, cost }) => ({
@@ -126,7 +159,8 @@ const opencode = () => {
   dailyUsd.push(ergoToday.usd)
   return {
     ergo: { ...ergoToday, monthUsd: dailyUsd.reduce((a, b) => a + b, 0), dailyUsd },
-    others: sum(today.filter(row => !isErgo(row))),
+    deepseek: sum(today.filter(isDeepSeek)),
+    others: sum(today.filter(row => !isErgo(row) && !isDeepSeek(row))),
   }
 }
 
@@ -149,7 +183,7 @@ const readShared = () => {
 
 let text = readShared()
 if (text === null) {
-  text = JSON.stringify({ codex, agy, opencode }[tool]())
+  text = JSON.stringify({ codex, agy, opencode, claude }[tool]())
   try {
     const draft = `${shared}.${process.pid}`
     writeFileSync(draft, text)

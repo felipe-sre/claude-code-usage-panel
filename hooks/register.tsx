@@ -3,6 +3,7 @@ import type { EngineInterface, Register, SessionUsage } from 'claude-code'
 
 import type {
   AgyUsage,
+  ClaudeDay,
   ClaudeUsage,
   CodexUsage,
   OpenCodeUsage,
@@ -22,12 +23,13 @@ const tasks = atom({ plugin: 'painel-tasks', key: 'tasks' } as const, [], { shap
 const claude = atom({ plugin: 'painel-tasks', key: 'claude' } as const, null, { shape: 'claude-1' })
 const codex = atom({ plugin: 'painel-tasks', key: 'codex' } as const, { data: null, isFailed: false }, { shape: 'codex-1' })
 const agy = atom({ plugin: 'painel-tasks', key: 'agy' } as const, { data: null, isFailed: false }, { shape: 'agy-1' })
-const opencode = atom({ plugin: 'painel-tasks', key: 'opencode' } as const, { data: null, isFailed: false }, { shape: 'opencode-3' })
+const opencode = atom({ plugin: 'painel-tasks', key: 'opencode' } as const, { data: null, isFailed: false }, { shape: 'opencode-4' })
+const claudeDay = atom({ plugin: 'painel-tasks', key: 'claudeDay' } as const, { data: null, isFailed: false }, { shape: 'claude-day-1' })
 
-type Tool = 'codex' | 'agy' | 'opencode'
+type Tool = 'codex' | 'agy' | 'opencode' | 'claude'
 
 // Seconds between readings of each tool.
-const PERIOD: Record<Tool, number> = { codex: 60, opencode: 120, agy: 300 }
+const PERIOD: Record<Tool, number> = { codex: 60, opencode: 120, agy: 300, claude: 120 }
 
 const collect = async <T,>(
   $: EngineInterface,
@@ -62,8 +64,12 @@ const readOpenCode = async ($: EngineInterface, isForced = false) => {
   const data = await collect<OpenCodeUsage>($, 'opencode', isForced)
   await update($, opencode, old => settle(old, data))
 }
+const readClaudeDay = async ($: EngineInterface, isForced = false) => {
+  const data = await collect<ClaudeDay>($, 'claude', isForced)
+  await update($, claudeDay, old => settle(old, data))
+}
 const readAll = ($: EngineInterface) =>
-  Promise.all([readCodex($, true), readAgy($, true), readOpenCode($, true)])
+  Promise.all([readCodex($, true), readAgy($, true), readOpenCode($, true), readClaudeDay($, true)])
 
 const claudeOf = (
   usage: Pick<SessionUsage, 'context' | 'rateLimits' | 'cost'>,
@@ -137,7 +143,7 @@ export const register: Register = (on, options) => {
       await update($, tasks, now => (now.length === 0 ? list : now))
     }
 
-    const due: Record<Tool, number> = { codex: 0, opencode: 0, agy: 0 }
+    const due: Record<Tool, number> = { codex: 0, opencode: 0, agy: 0, claude: 0 }
     $.clock.every(TICK, async () => {
       if (!isDrawn) {
         return
@@ -157,6 +163,7 @@ export const register: Register = (on, options) => {
       if (isDue('codex')) void readCodex($)
       if (isDue('opencode')) void readOpenCode($)
       if (isDue('agy')) void readAgy($)
+      if (isDue('claude')) void readClaudeDay($)
     })
 
     return started
@@ -213,11 +220,12 @@ export const register: Register = (on, options) => {
     const cx = await read($, codex)
     const ag = await read($, agy)
     const oc = await read($, opencode)
+    const cd = await read($, claudeDay)
     const done = list.filter(t => t.status === 'completed').length
 
     const ergo = oc.data?.ergo ?? null
     const others = oc.data?.others ?? null
-    const hasFailure = cx.isFailed || ag.isFailed || oc.isFailed
+    const hasFailure = cx.isFailed || ag.isFailed || oc.isFailed || cd.isFailed
 
     type Cell = { text: string; color?: string | undefined }
     type Row = { name: string; cells: Cell[]; isFailed?: boolean }
@@ -302,20 +310,28 @@ export const register: Register = (on, options) => {
     }
 
     const donutChart = () => {
-      const fresh = (data: { total: number; cached: number } | null) =>
-        data === null ? 0 : Math.max(0, data.total - data.cached)
-      const slices = [
+      // null: the tool reports no token count (agy only shows its quota).
+      const fresh = (data: { total: number; cached: number } | null | undefined) =>
+        data == null ? null : Math.max(0, data.total - data.cached)
+      const rows = [
+        { name: 'Claude', value: fresh(cd.data), color: HUE.claude },
         { name: 'Codex', value: fresh(cx.data), color: HUE.codex },
         { name: 'Ergo', value: fresh(ergo), color: HUE.ergo },
+        { name: 'agy', value: null, color: HUE.agy },
+        { name: 'DeepSeek', value: fresh(oc.data?.deepseek), color: HUE.deepseek },
         { name: text.others, value: fresh(others), color: HUE.others },
-      ]
+      ].filter(row => row.name !== text.others || (row.value ?? 0) > 0)
+      const slices = rows.map(row => ({ ...row, value: row.value ?? 0 }))
       const total = slices.reduce((sum, slice) => sum + slice.value, 0)
 
       if (total === 0) {
         return null
       }
 
-      const share = (value: number) => {
+      const share = (value: number | null) => {
+        if (value === null) {
+          return '--'
+        }
         const part = (value / total) * 100
 
         return value > 0 && part < 1 ? '<1%' : `${Math.round(part)}%`
@@ -331,7 +347,7 @@ export const register: Register = (on, options) => {
               slices.map(slice => `${slice.name} ${share(slice.value)}`).join(', '),
             )}
           <Box flexDirection="column" flexGrow={1}>
-            {slices.map(slice => (
+            {rows.map(slice => (
               <Box flexDirection="row">
                 <Text color={slice.color}>{'■ '}</Text>
                 <Box flexGrow={1}>

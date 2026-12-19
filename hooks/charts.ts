@@ -1,5 +1,12 @@
 /** One fixed color per tool, validated on light and dark backgrounds. */
-export const HUE = { codex: '#338ced', ergo: '#e76624', others: '#00a888' } as const
+export const HUE = {
+  claude: '#d97757',
+  codex: '#338ced',
+  ergo: '#e76624',
+  agy: '#9b6bd6',
+  deepseek: '#4d6bfe',
+  others: '#00a888',
+} as const
 const MUTED = '#8a8a8a'
 
 export type Slice = { name: string; value: number; color: string }

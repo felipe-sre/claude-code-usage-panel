@@ -19,8 +19,10 @@ const CODEX = { sessions: 2, total: 1_500_000, cached: 900_000, readAt: null, qu
 const AGY = { gemini: { fiveHour: 98.8, week: 99 }, thirdParty: { fiveHour: 100, week: 30.8 } }
 const OPENCODE = {
   ergo: { total: 3_300_000, cached: 3_100_000, usd: 0.415, monthUsd: 67.2, dailyUsd: [0, 12.8, 21.09, 0.42] },
+  deepseek: { total: 28_000, cached: 0, usd: 0 },
   others: { total: 21_000, cached: 10_000, usd: 0 },
 }
+const CLAUDE_DAY = { total: 2_000_000, cached: 1_600_000 }
 
 const engine = (on: any, opts: { isBroken?: () => boolean; messages?: unknown[]; onRun?: () => void } = {}) => {
   const clock = mock.clock(on)
@@ -39,7 +41,7 @@ const engine = (on: any, opts: { isBroken?: () => boolean; messages?: unknown[];
   on('process.run', (_: unknown, e: any) => {
     opts.onRun?.()
     const tool = e.argv[2]
-    const data = { codex: CODEX, agy: AGY, opencode: OPENCODE }[tool as 'codex']
+    const data = { codex: CODEX, agy: AGY, opencode: OPENCODE, claude: CLAUDE_DAY }[tool as 'codex']
     const isBroken = opts.isBroken?.() ?? false
 
     return {
@@ -76,7 +78,7 @@ test('tasks, quotas and tokens show on every surface', async ($, on) => {
 
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
-    for (const text of [/^1\/3$/, /✔ Read/, /● Write/, /○ Test/, /^59%$/, /^10%$/, /^88%$/, /^30%$/, /^68%$/, /^136K$/, /^1\.5M$/, /^900K$/, /^3\.3M$/, /^21K$/, /^1\.84$/, /^0\.4[12]$/, /^67\.20 of 35$/, /Peak: 21\.09 on day 3/, /pace to stay within 35/, /^811K new/, /^74%$/, /^1%$/]) {
+    for (const text of [/^1\/3$/, /✔ Read/, /● Write/, /○ Test/, /^59%$/, /^10%$/, /^88%$/, /^30%$/, /^68%$/, /^136K$/, /^1\.5M$/, /^900K$/, /^3\.3M$/, /^21K$/, /^1\.84$/, /^0\.4[12]$/, /^67\.20 of 35$/, /Peak: 21\.09 on day 3/, /pace to stay within 35/, /^1\.2M new/, /^48%$/, /^32%$/, /^2%$/, /^<1%$/, /^--$/]) {
       expect((await ui.find({ type: 'Text', text }))?.text ?? `missing ${text}`).toMatch(text)
     }
     await ui.unmount()
@@ -138,7 +140,7 @@ test('nothing is read while nobody sees the panel', async ($, on) => {
 
   await $.ui.mount({ ...PANE, surface: 'desktop' })
   await clock.advance(2_000)
-  expect(runs).toBe(3)
+  expect(runs).toBe(4)
 })
 
 test('charts are drawings outside the terminal and text in it', async ($, on) => {

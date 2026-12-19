@@ -17,11 +17,14 @@ export type CodexUsage = {
 }
 export type AgyUsage = { gemini: Quota; thirdParty: Quota }
 export type Tokens = { total: number; cached: number; usd: number }
-/** `ergo` and `others` do not overlap; `dailyUsd` runs from the 1st to today. */
+/** `ergo`, `deepseek` and `others` do not overlap; `dailyUsd` runs from the 1st to today. */
 export type OpenCodeUsage = {
   ergo: Tokens & { monthUsd: number; dailyUsd: number[] }
+  deepseek: Tokens
   others: Tokens
 }
+/** Claude Code tokens today, all sessions on this computer. */
+export type ClaudeDay = { total: number; cached: number }
 export type Source<T> = { data: T | null; isFailed: boolean }
 
 declare module 'claude-code' {
@@ -32,6 +35,7 @@ declare module 'claude-code' {
       codex: Shaped<Source<CodexUsage>>
       agy: Shaped<Source<AgyUsage>>
       opencode: Shaped<Source<OpenCodeUsage>>
+      claudeDay: Shaped<Source<ClaudeDay>>
     }
   }
 }
