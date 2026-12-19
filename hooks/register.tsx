@@ -390,9 +390,13 @@ export const register: Register = (on, options) => {
         ])}
 
         {table(text.tokensToday, [text.total, text.cache], 9, [
+          { name: 'Claude', cells: tokenCells(cd.data), isFailed: cd.isFailed },
           { name: 'Codex', cells: tokenCells(cx.data), isFailed: cx.isFailed },
           { name: 'Ergo', cells: tokenCells(ergo), isFailed: oc.isFailed },
-          { name: text.otherModels, cells: tokenCells(others), isFailed: oc.isFailed },
+          { name: 'DeepSeek', cells: tokenCells(oc.data?.deepseek ?? null), isFailed: oc.isFailed },
+          ...((others?.total ?? 0) > 0
+            ? [{ name: text.otherModels, cells: tokenCells(others), isFailed: oc.isFailed }]
+            : []),
         ])}
 
         {table(text.spend, ['US$'], 16, [

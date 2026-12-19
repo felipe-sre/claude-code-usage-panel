@@ -1,10 +1,10 @@
 /** One fixed color per tool, validated on light and dark backgrounds. */
 export const HUE = {
-  claude: '#d97757',
+  claude: '#d4a72c',
   codex: '#338ced',
   ergo: '#e76624',
   agy: '#9b6bd6',
-  deepseek: '#4d6bfe',
+  deepseek: '#e0559b',
   others: '#00a888',
 } as const
 const MUTED = '#8a8a8a'

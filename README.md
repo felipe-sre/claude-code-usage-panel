@@ -18,7 +18,7 @@ The images are rendered from the panel's own components with made-up data. Fonts
 | Quota left: Claude | Claude Code's own session figures | after each turn |
 | Quota left: Codex | session files in `~/.codex/sessions` | every minute |
 | Quota left: agy | `agy usage --json` | every 5 minutes |
-| Tokens today | Codex session files and `opencode stats` | every 1 to 2 minutes |
+| Tokens today | Claude transcripts, Codex session files and `opencode stats` | every 1 to 2 minutes |
 | Estimated spend | Claude Code and `opencode stats` | after each turn, every 2 minutes |
 | Ergo per day, token split | the same readings, drawn as charts | with their source |
 
